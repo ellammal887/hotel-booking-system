@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BookingSphere | My Trips</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <style>
+        .tabs-container {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            border-bottom: 2.5px solid var(--border);
+        }
+        .tab-btn {
+            background: none;
+            border: none;
+            padding: 0.75rem 1rem;
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text-secondary);
+            cursor: pointer;
+            position: relative;
+            outline: none;
+            transition: var(--transition);
+        }
+        .tab-btn.active {
+            color: var(--primary-light);
+        }
+        .tab-btn.active::after {
+            content: '';
+            position: absolute;
+            bottom: -2.5px;
+            left: 0;
+            width: 100%;
+            height: 2.5px;
+            background-color: var(--primary-light);
+        }
+        .booking-row {
+            display: grid;
+            grid-template-columns: 180px 1.5fr 1fr;
+            gap: 1.5rem;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+            padding: 1.5rem 0;
+        }
+        .booking-row:last-child {
+            border-bottom: none;
+        }
+        @media(max-width: 768px) {
+            .booking-row {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header id="main-header"></header>
+
+    <main>
+        <div style="display:grid; grid-template-columns: 320px 1fr; gap: 2rem; align-items: flex-start;">
+            
+            <!-- User Profile Summary Card -->
+            <aside class="card" style="padding: 1.5rem;">
+                <h3 style="font-size: 1.25rem; font-weight: 800; margin-bottom: 1rem; color: var(--primary-dark); text-align: left;">My Profile</h3>
+                
+                <div style="display:flex; flex-direction:column; gap:0.75rem; font-size:0.9rem;">
+                    <div>
+                        <strong style="color:var(--text-secondary);">Name:</strong>
+                        <div id="profile-name" style="font-weight:600; margin-top:0.1rem;">John Doe</div>
+                    </div>
+                    <div>
+                        <strong style="color:var(--text-secondary);">Username:</strong>
+                        <div id="profile-username" style="font-weight:600; margin-top:0.1rem;">john_d</div>
+                    </div>
+                    <div>
+                        <strong style="color:var(--text-secondary);">Email:</strong>
+                        <div id="profile-email" style="font-weight:600; margin-top:0.1rem;">john@doe.com</div>
+                    </div>
+                    <div>
+                        <strong style="color:var(--text-secondary);">Phone:</strong>
+                        <div id="profile-phone" style="font-weight:600; margin-top:0.1rem;">Not provided</div>
+                    </div>
+                    <div>
+                        <strong style="color:var(--text-secondary);">Account Type:</strong>
+                        <div id="profile-role" class="badge badge-success" style="margin-top:0.25rem; font-size:0.7rem; width:fit-content;">Customer</div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Bookings List Section -->
+            <section class="card" style="padding: 2rem;">
+                <h2 style="font-size: 1.6rem; font-weight: 800; margin-bottom: 1.5rem; color: var(--primary-dark); text-align: left;">Manage My Reservations</h2>
+
+                <!-- Tabs -->
+                <div class="tabs-container">
+                    <button onclick="switchTab('upcoming')" id="tab-upcoming" class="tab-btn active">Upcoming Staycations</button>
+                    <button onclick="switchTab('past')" id="tab-past" class="tab-btn">Past & Cancelled stays</button>
+                </div>
+
+                <!-- Bookings Grid List -->
+                <div id="trips-container" style="display:flex; flex-direction:column;">
+                    <p style="text-align:center; padding: 2rem; color:var(--text-secondary);">Retrieving reservations...</p>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <footer id="main-footer"></footer>
+
+    <script src="/js/app.js"></script>
+    <script>
+        let bookingsList = [];
+        let currentTab = 'upcoming'; // or 'past'
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!isAuthenticated()) {
+                window.location.href = '/login.html';
+                return;
+            }
+
+            loadProfile();
+            await fetchReservations();
+        });
+
+        function loadProfile() {
+            const session = getSession();
+            document.getElementById('profile-name').innerText = session.name;
+            document.getElementById('profile-username').innerText = session.username;
+            document.getElementById('profile-email').innerText = session.email;
+            document.getElementById('profile-phone').innerText = localStorage.getItem('phone') || session.phone || 'Not provided';
+            
+            const roleEl = document.getElementById('profile-role');
+            roleEl.innerText = session.role;
+            if (session.role === 'Admin') {
+                roleEl.className = 'badge badge-danger';
+            }
+        }
+
+        async function fetchReservations() {
+            try {
+                bookingsList = await apiFetch('/bookings/history');
+                renderTrips();
+            } catch (err) {
+                showToast(err.message || 'Failed to load booking history.', 'error');
+                document.getElementById('trips-container').innerHTML = '<p style="text-align:center; padding:2rem; color:var(--danger);">Error loading reservations. Try again.</p>';
+            }
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            document.getElementById('tab-upcoming').classList.toggle('active', tab === 'upcoming');
+            document.getElementById('tab-past').classList.toggle('active', tab === 'past');
+            renderTrips();
+        }
+
+        function renderTrips() {
+            const container = document.getElementById('trips-container');
+            const today = new Date().setHours(0,0,0,0);
+
+            // Filter bookings
+            let filtered = [];
+            if (currentTab === 'upcoming') {
+                filtered = bookingsList.filter(b => b.bookingStatus !== 'Cancelled' && new Date(b.checkInDate) >= today);
+            } else {
+                filtered = bookingsList.filter(b => b.bookingStatus === 'Cancelled' || new Date(b.checkInDate) < today);
+            }
+
+            if (filtered.length === 0) {
+                const message = currentTab === 'upcoming' 
+                    ? 'No upcoming trips booked yet. Find a hotel and book now!' 
+                    : 'No past or cancelled stays.';
+                container.innerHTML = `<p style="text-align:center; padding: 3rem 1rem; color:var(--text-secondary); font-size:0.95rem;">${message}</p>`;
+                return;
+            }
+
+            container.innerHTML = '';
+            filtered.forEach(b => {
+                const checkin = new Date(b.checkInDate).toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'});
+                const checkout = new Date(b.checkOutDate).toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'});
+                const nights = Math.ceil((new Date(b.checkOutDate) - new Date(b.checkInDate)) / (1000 * 60 * 60 * 24));
+
+                let badgeClass = 'badge-success';
+                if (b.bookingStatus === 'Cancelled') badgeClass = 'badge-danger';
+                if (b.bookingStatus === 'Pending') badgeClass = 'badge-warning';
+
+                let actionButton = '';
+                if (b.bookingStatus !== 'Cancelled' && new Date(b.checkInDate) >= today) {
+                    actionButton = `<button onclick="cancelBooking(${b.id})" class="btn btn-danger" style="font-size:0.8rem; padding:0.4rem 0.8rem; width:100%;">Cancel Stay</button>`;
+                } else {
+                    actionButton = `<a href="/hotel-details.html?id=${b.hotelId}" class="btn btn-primary" style="font-size:0.8rem; padding:0.4rem 0.8rem; width:100%;">Rebook Stay</a>`;
+                }
+
+                const row = document.createElement('div');
+                row.className = 'booking-row';
+                row.innerHTML = `
+                    <div style="height:110px; border-radius:8px; overflow:hidden; background-color:#cbd5e0;">
+                        <img src="${b.hotelImageUrl || '/images/hotel1.jpg'}" alt="${b.hotelName}" style="width:100%; height:100%; object-fit:cover;" onerror="this.src='https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=300&q=80'">
+                    </div>
+                    <div>
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.5rem; margin-bottom:0.25rem;">
+                            <h4 style="font-weight:700; font-size:1.1rem; color:var(--primary-dark);">${b.hotelName}</h4>
+                            <span class="badge ${badgeClass}">${b.bookingStatus}</span>
+                        </div>
+                        <p style="font-size:0.8rem; color:var(--text-secondary); font-family:monospace; margin-bottom:0.5rem;">Ref: ${b.referenceNumber}</p>
+                        <p style="font-size:0.9rem; color:#4a5568;">
+                            <strong>Dates:</strong> ${checkin} – ${checkout} (${nights} Nights)
+                        </p>
+                        <p style="font-size:0.85rem; color:var(--text-secondary); margin-top:0.2rem;">
+                            Room #${b.roomNumber} (${b.roomType}) • ${b.numberOfGuests} Guests
+                        </p>
+                    </div>
+                    <div style="text-align:right; display:flex; flex-direction:column; justify-content:space-between; height:100%; min-height:80px;">
+                        <div style="font-size:1.25rem; font-weight:800; color:var(--text);">$${b.totalAmount.toFixed(2)}</div>
+                        <div style="margin-top:0.5rem;">${actionButton}</div>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        async function cancelBooking(id) {
+            if (!confirm("Are you sure you want to cancel this booking? This will process a full refund to your card.")) {
+                return;
+            }
+
+            try {
+                await apiFetch(`/bookings/${id}/cancel`, { method: 'POST' });
+                showToast("Booking cancelled successfully and refund processed.");
+                await fetchReservations();
+            } catch (err) {
+                showToast(err.message || "Failed to cancel booking.", "error");
+            }
+        }
+    </script>
+</body>
+</html>

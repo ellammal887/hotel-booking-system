@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BookingSphere | Search Results</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <style>
+        .wishlist-heart {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background-color: rgba(255, 255, 255, 0.9);
+            border: none;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.15);
+            font-size: 1.25rem;
+            color: #718096;
+            transition: var(--transition);
+            z-index: 10;
+        }
+        .wishlist-heart:hover {
+            transform: scale(1.1);
+        }
+        .wishlist-heart.active {
+            color: var(--danger);
+        }
+        .amenity-badge {
+            background-color: #edf2f7;
+            color: #4a5568;
+            font-size: 0.75rem;
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+
+    <header id="main-header"></header>
+
+    <!-- Top Compact Search Bar -->
+    <div style="background-color: var(--primary-dark); padding: 1rem; margin-bottom: 2rem;">
+        <div style="max-width: 1200px; margin: 0 auto; padding: 0 1rem;">
+            <form id="filter-search-form" onsubmit="handleSearchUpdate(event)" style="display: grid; grid-template-columns: 2fr 1.25fr 1.25fr 1fr 1fr; gap: 0.75rem; align-items: flex-end;">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <input type="text" id="top-location" class="form-control" style="background-color:#ffffff; height: 40px;" placeholder="Location" required>
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <input type="date" id="top-checkin" class="form-control" style="background-color:#ffffff; height: 40px;" required>
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <input type="date" id="top-checkout" class="form-control" style="background-color:#ffffff; height: 40px;" required>
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <select id="top-guests" class="form-control" style="background-color:#ffffff; height: 40px;">
+                        <option value="1">1 Guest</option>
+                        <option value="2">2 Guests</option>
+                        <option value="3">3 Guests</option>
+                        <option value="4">4 Guests</option>
+                        <option value="5">5+ Guests</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary" style="height: 40px; background-color: var(--accent); color: var(--primary-dark); width: 100%;">Update</button>
+            </form>
+        </div>
+    </div>
+
+    <main style="margin-top: 0;">
+        <div class="search-container">
+            
+            <!-- Sidebar Filters -->
+            <aside class="sidebar-filters">
+                <div class="card" style="padding: 1.5rem;">
+                    <h3>Filters</h3>
+
+                    <!-- Price Range -->
+                    <div class="filter-section">
+                        <h4>Budget (Per Night)</h4>
+                        <div style="display:flex; gap:0.5rem; align-items:center;">
+                            <input type="number" id="filter-min-price" class="form-control" style="padding: 0.5rem;" placeholder="Min" min="0">
+                            <span style="color: var(--text-secondary);">-</span>
+                            <input type="number" id="filter-max-price" class="form-control" style="padding: 0.5rem;" placeholder="Max" min="0">
+                        </div>
+                    </div>
+
+                    <!-- Room Type -->
+                    <div class="filter-section">
+                        <h4>Room Type</h4>
+                        <select id="filter-room-type" class="form-control" style="padding: 0.5rem;">
+                            <option value="">Any Room Type</option>
+                            <option value="Standard Room">Standard Room</option>
+                            <option value="Deluxe King Room">Deluxe King Room</option>
+                            <option value="Executive Suite">Executive Suite</option>
+                            <option value="Mountain Cabin Suite">Mountain Cabin Suite</option>
+                        </select>
+                    </div>
+
+                    <!-- Rating -->
+                    <div class="filter-section">
+                        <h4>Rating</h4>
+                        <div class="filter-option" onclick="setRatingFilter(5)"><input type="radio" name="rating-filter" value="5"> 5 Stars Only</div>
+                        <div class="filter-option" onclick="setRatingFilter(4)"><input type="radio" name="rating-filter" value="4"> 4+ Stars</div>
+                        <div class="filter-option" onclick="setRatingFilter(3)"><input type="radio" name="rating-filter" value="3"> 3+ Stars</div>
+                    </div>
+
+                    <!-- Amenities -->
+                    <div class="filter-section" id="amenities-filter-section">
+                        <h4>Amenities</h4>
+                        <div id="amenities-checkboxes-container" style="display:flex; flex-direction:column; gap:0.4rem;">
+                            <!-- Dynamically loaded -->
+                            <p style="color:var(--text-secondary); font-size:0.85rem;">Loading amenities...</p>
+                        </div>
+                    </div>
+
+                    <button onclick="applyFilters()" class="btn btn-primary" style="width: 100%; margin-top: 1rem; font-size:0.85rem;">Apply Filters</button>
+                    <button onclick="clearFilters()" class="btn btn-secondary" style="width: 100%; margin-top: 0.5rem; font-size:0.85rem;">Clear All</button>
+                </div>
+            </aside>
+
+            <!-- Results Section -->
+            <section>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 1.5rem;">
+                    <h2 style="font-size: 1.5rem; font-weight: 800;" id="search-title">Stays found</h2>
+                    <span style="font-size:0.9rem; color:var(--text-secondary);" id="search-count">Loading results...</span>
+                </div>
+
+                <div class="hotel-list" id="hotels-container">
+                    <!-- Dynamic Hotel Cards -->
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <footer id="main-footer"></footer>
+
+    <script src="/js/app.js"></script>
+    <script>
+        let availableAmenities = [];
+        let selectedAmenities = new Set();
+        let selectedRating = null;
+        let wishlistHotelIds = new Set();
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            // Retrieve values from query parameters
+            const urlParams = new URLSearchParams(window.location.search);
+            const location = urlParams.get('location') || '';
+            const checkin = urlParams.get('checkin') || '';
+            const checkout = urlParams.get('checkout') || '';
+            const guests = urlParams.get('guests') || '2';
+
+            document.getElementById('top-location').value = location;
+            document.getElementById('top-checkin').value = checkin;
+            document.getElementById('top-checkout').value = checkout;
+            document.getElementById('top-guests').value = guests;
+
+            // Load filters and hotels
+            await loadAmenitiesFilter();
+            if (isAuthenticated()) {
+                await loadUserWishlist();
+            }
+            await fetchHotels();
+        });
+
+        async function loadAmenitiesFilter() {
+            try {
+                availableAmenities = await apiFetch('/hotels/amenities');
+                const container = document.getElementById('amenities-checkboxes-container');
+                container.innerHTML = '';
+                
+                availableAmenities.forEach(am => {
+                    const option = document.createElement('label');
+                    option.className = 'filter-option';
+                    option.innerHTML = `
+                        <input type="checkbox" value="${am.id}" onchange="toggleAmenityFilter(${am.id})">
+                        <span>${am.name}</span>
+                    `;
+                    container.appendChild(option);
+                });
+            } catch (err) {
+                console.error("Failed to load amenities:", err);
+            }
+        }
+
+        async function loadUserWishlist() {
+            try {
+                const wishlist = await apiFetch('/wishlist');
+                wishlistHotelIds = new Set(wishlist.map(h => h.id));
+            } catch (err) {
+                console.error("Failed to load wishlist:", err);
+            }
+        }
+
+        function toggleAmenityFilter(id) {
+            if (selectedAmenities.has(id)) {
+                selectedAmenities.delete(id);
+            } else {
+                selectedAmenities.add(id);
+            }
+        }
+
+        function setRatingFilter(val) {
+            selectedRating = val;
+            const radios = document.getElementsByName('rating-filter');
+            radios.forEach(radio => {
+                if (parseInt(radio.value) === val) {
+                    radio.checked = true;
+                }
+            });
+        }
+
+        async function fetchHotels() {
+            const location = document.getElementById('top-location').value.trim();
+            const minPrice = document.getElementById('filter-min-price').value;
+            const maxPrice = document.getElementById('filter-max-price').value;
+            const roomType = document.getElementById('filter-room-type').value;
+
+            // Prepare query
+            let query = `/hotels?location=${encodeURIComponent(location)}`;
+            if (minPrice) query += `&minPrice=${minPrice}`;
+            if (maxPrice) query += `&maxPrice=${maxPrice}`;
+            if (roomType) query += `&roomType=${encodeURIComponent(roomType)}`;
+            if (selectedRating) query += `&rating=${selectedRating}`;
+            
+            if (selectedAmenities.size > 0) {
+                Array.from(selectedAmenities).forEach(id => {
+                    query += `&amenityIds=${id}`;
+                });
+            }
+
+            const container = document.getElementById('hotels-container');
+            container.innerHTML = '<p style="text-align:center; padding: 3rem; color:var(--text-secondary);">Searching for stays...</p>';
+
+            try {
+                const hotels = await apiFetch(query);
+                
+                document.getElementById('search-title').innerText = location ? `Stays in ${location}` : 'All Stays';
+                document.getElementById('search-count').innerText = `${hotels.length} hotels found`;
+
+                if (hotels.length === 0) {
+                    container.innerHTML = `
+                        <div class="card" style="text-align:center; padding:3rem;">
+                            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text-secondary); margin-bottom:1rem;"><circle cx="12" cy="12" r="10"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                            <h3 style="font-size:1.3rem; font-weight:800; margin-bottom:0.5rem;">No stays found</h3>
+                            <p style="color:var(--text-secondary); font-size:0.95rem;">Try modifying your location search, widening your budget, or clearing some filters.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                container.innerHTML = '';
+                hotels.forEach(hotel => {
+                    const isWishlisted = wishlistHotelIds.has(hotel.id);
+                    const hotelCard = document.createElement('div');
+                    hotelCard.className = 'hotel-card';
+                    
+                    const amenitiesHtml = hotel.amenities.map(am => `<span class="amenity-badge">${am}</span>`).join(' ');
+
+                    const checkin = document.getElementById('top-checkin').value;
+                    const checkout = document.getElementById('top-checkout').value;
+                    const guests = document.getElementById('top-guests').value;
+                    const detailsUrl = `/hotel-details.html?id=${hotel.id}&checkin=${checkin}&checkout=${checkout}&guests=${guests}`;
+
+                    hotelCard.innerHTML = `
+                        <div class="hotel-img-container">
+                            <button onclick="toggleWishlist(event, ${hotel.id}, this)" class="wishlist-heart ${isWishlisted ? 'active' : ''}">
+                                ${isWishlisted ? '♥' : '♡'}
+                            </button>
+                            <img src="${hotel.imageUrl || '/images/hotel1.jpg'}" alt="${hotel.name}" class="hotel-img" onerror="this.src='https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=600&q=80'">
+                        </div>
+                        <div class="hotel-info">
+                            <div class="hotel-header">
+                                <div>
+                                    <h3 class="hotel-name-title">${hotel.name}</h3>
+                                    <div class="hotel-location">
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                                        ${hotel.address}, ${hotel.city}, ${hotel.state}
+                                    </div>
+                                </div>
+                                <div class="hotel-rating-badge">${hotel.rating.toFixed(1)}</div>
+                            </div>
+                            <p class="hotel-description">${hotel.description || 'No description available.'}</p>
+                            <div style="display:flex; flex-wrap:wrap; gap:0.35rem; margin-bottom: 1rem;">
+                                ${amenitiesHtml}
+                            </div>
+                            <div class="hotel-price-section">
+                                <div>
+                                    <span class="price-tag">Starting from</span>
+                                    <div class="price-amount">$${hotel.minPrice.toFixed(0)}<span style="font-size:0.9rem; font-weight:500; color:var(--text-secondary);">/night</span></div>
+                                </div>
+                                <a href="${detailsUrl}" class="btn btn-primary" style="font-size:0.85rem; padding:0.5rem 1rem;">See Availability</a>
+                            </div>
+                        </div>
+                    `;
+                    container.appendChild(hotelCard);
+                });
+
+            } catch (err) {
+                showToast(err.message || 'Error fetching hotel listings.', 'error');
+                container.innerHTML = '<p style="text-align:center; padding: 3rem; color:var(--danger);">Failed to load hotels. Check database connectivity.</p>';
+            }
+        }
+
+        async function toggleWishlist(event, hotelId, btn) {
+            event.stopPropagation();
+            event.preventDefault();
+
+            if (!isAuthenticated()) {
+                showToast("Please log in to add hotels to your wishlist.", "error");
+                setTimeout(() => {
+                    window.location.href = `/login.html?returnUrl=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+                }, 1500);
+                return;
+            }
+
+            const isWishlisted = btn.classList.contains('active');
+
+            try {
+                if (isWishlisted) {
+                    await apiFetch(`/wishlist/${hotelId}`, { method: 'DELETE' });
+                    btn.classList.remove('active');
+                    btn.innerHTML = '♡';
+                    wishlistHotelIds.delete(hotelId);
+                    showToast('Hotel removed from wishlist.');
+                } else {
+                    await apiFetch(`/wishlist/${hotelId}`, { method: 'POST' });
+                    btn.classList.add('active');
+                    btn.innerHTML = '♥';
+                    wishlistHotelIds.add(hotelId);
+                    showToast('Hotel added to wishlist!', 'success');
+                }
+            } catch (err) {
+                showToast(err.message || 'Failed to update wishlist.', 'error');
+            }
+        }
+
+        function applyFilters() {
+            fetchHotels();
+        }
+
+        function clearFilters() {
+            document.getElementById('filter-min-price').value = '';
+            document.getElementById('filter-max-price').value = '';
+            document.getElementById('filter-room-type').value = '';
+            
+            selectedRating = null;
+            const radios = document.getElementsByName('rating-filter');
+            radios.forEach(radio => radio.checked = false);
+
+            selectedAmenities.clear();
+            const checkboxes = document.querySelectorAll('#amenities-checkboxes-container input[type="checkbox"]');
+            checkboxes.forEach(cb => cb.checked = false);
+
+            fetchHotels();
+        }
+
+        function handleSearchUpdate(event) {
+            event.preventDefault();
+            fetchHotels();
+        }
+    </script>
+</body>
+</html>

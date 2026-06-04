@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BookingSphere | Secure Checkout</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <style>
+        .checkout-layout {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr;
+            gap: 2rem;
+            align-items: flex-start;
+        }
+        .summary-card {
+            background-color: #f7fafc;
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            border: 1px solid var(--border);
+        }
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.75rem;
+            font-size: 0.95rem;
+        }
+        @media(max-width: 768px) {
+            .checkout-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header id="main-header"></header>
+
+    <main>
+        <h2 style="font-size: 1.8rem; font-weight: 800; margin-bottom: 1.5rem; color: var(--primary-dark); text-align: left;">Secure Room Booking</h2>
+        
+        <div class="checkout-layout">
+            
+            <!-- Left Side: Guest Info & Payment Form -->
+            <div>
+                <!-- Guest Information -->
+                <section class="card" style="margin-bottom: 2rem; padding: 2rem;">
+                    <h3 style="font-size: 1.3rem; font-weight: 800; margin-bottom: 1.25rem; color: var(--primary-dark);">1. Guest Information</h3>
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label for="guest-name">Guest Full Name</label>
+                            <input type="text" id="guest-name" class="form-control" required readonly>
+                        </div>
+                        <div class="form-group">
+                            <label for="guest-email">Email Address</label>
+                            <input type="email" id="guest-email" class="form-control" required readonly>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Payment Details -->
+                <section class="card" style="padding: 2rem;">
+                    <h3 style="font-size: 1.3rem; font-weight: 800; margin-bottom: 0.5rem; color: var(--primary-dark);">2. Payment Information</h3>
+                    <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1.5rem;">This is a mock payment simulator. Enter CVV <strong>999</strong> to simulate a failed payment transaction; any other CVV succeeds.</p>
+
+                    <form id="payment-form" onsubmit="handleBookingSubmit(event)">
+                        <div class="form-group">
+                            <label for="card-name">Cardholder Name</label>
+                            <input type="text" id="card-name" class="form-control" placeholder="John Doe" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="card-number">Credit Card Number</label>
+                            <input type="text" id="card-number" class="form-control" placeholder="1111222233334444" pattern="\\d{16}" title="Must be exactly 16 digits" maxlength="16" required>
+                        </div>
+                        <div class="grid-2">
+                            <div class="form-group">
+                                <label for="card-expiry">Expiration Date (MM/YY)</label>
+                                <input type="text" id="card-expiry" class="form-control" placeholder="12/28" pattern="\\d{2}/\\d{2}" title="Must be in MM/YY format" maxlength="5" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="card-cvv">CVV</label>
+                                <input type="password" id="card-cvv" class="form-control" placeholder="123" pattern="\\d{3}" title="Must be exactly 3 digits" maxlength="3" required>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary" style="width: 100%; height: 48px; margin-top: 1.5rem;">Confirm & Pay Now</button>
+                    </form>
+                </section>
+            </div>
+
+            <!-- Right Side: Stay Summary & Coupon Codes -->
+            <div>
+                <section class="card" style="padding: 2rem;">
+                    <h3 style="font-size: 1.3rem; font-weight: 800; margin-bottom: 1.25rem; color: var(--primary-dark);">Stay Summary</h3>
+                    
+                    <div id="booking-summary-details">
+                        <p style="color:var(--text-secondary); font-size:0.9rem;">Loading room details...</p>
+                    </div>
+
+                    <!-- Coupon Code Input -->
+                    <div style="margin-top: 1.5rem; border-top: 1px solid var(--border); padding-top: 1.5rem;">
+                        <h4 style="font-size:0.95rem; font-weight:700; margin-bottom:0.5rem; color:#4a5568;">Promo / Coupon Code</h4>
+                        <div style="display:flex; gap:0.5rem;">
+                            <input type="text" id="coupon-code" class="form-control" style="padding:0.5rem;" placeholder="e.g. WELCOME10">
+                            <button onclick="applyCoupon()" class="btn btn-secondary" style="padding:0.5rem 1rem; font-size:0.85rem;">Apply</button>
+                        </div>
+                        <p id="coupon-status" style="font-size:0.8rem; font-weight:600; margin-top:0.4rem; display:none;"></p>
+                    </div>
+
+                    <!-- Cost Calculations -->
+                    <div class="summary-card" style="margin-top: 1.5rem;">
+                        <div class="summary-row">
+                            <span>Base Stay Total</span>
+                            <span id="base-stay-total">$0.00</span>
+                        </div>
+                        <div class="summary-row" id="discount-row" style="color:var(--success); display:none;">
+                            <span>Discount Applied</span>
+                            <span id="discount-amount">-$0.00</span>
+                        </div>
+                        <div class="summary-row" style="font-weight: 800; font-size: 1.15rem; border-top: 1px solid var(--border); padding-top: 0.75rem; margin-top: 0.75rem; color: var(--primary-dark);">
+                            <span>Total (USD)</span>
+                            <span id="final-total">$0.00</span>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+        </div>
+    </main>
+
+    <footer id="main-footer"></footer>
+
+    <script src="/js/app.js"></script>
+    <script>
+        let roomId = null;
+        let checkin = '';
+        let checkout = '';
+        let guests = 2;
+        let roomPrice = 0;
+        let stayNights = 1;
+        let discountPercentage = 0;
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            // Check auth
+            if (!isAuthenticated()) {
+                showToast("Please log in to continue booking.", "error");
+                setTimeout(() => {
+                    window.location.href = `/login.html?returnUrl=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+                }, 1000);
+                return;
+            }
+
+            // Fill Guest profile
+            const session = getSession();
+            document.getElementById('guest-name').value = session.name;
+            document.getElementById('guest-email').value = session.email;
+
+            // Load URL parameters
+            const urlParams = new URLSearchParams(window.location.search);
+            roomId = urlParams.get('roomId');
+            checkin = urlParams.get('checkin');
+            checkout = urlParams.get('checkout');
+            guests = parseInt(urlParams.get('guests') || '2');
+
+            if (!roomId || !checkin || !checkout) {
+                window.location.href = '/index.html';
+                return;
+            }
+
+            // Calculate nights
+            const start = new Date(checkin);
+            const end = new Date(checkout);
+            stayNights = Math.ceil((end - start) / (1000 * 60 * 60 * 24));
+            if (stayNights <= 0) stayNights = 1;
+
+            await loadRoomSummary();
+        });
+
+        async function loadRoomSummary() {
+            try {
+                const room = await apiFetch(`/rooms/${roomId}`);
+                roomPrice = room.pricePerNight;
+                
+                const detailsContainer = document.getElementById('booking-summary-details');
+                
+                detailsContainer.innerHTML = `
+                    <div style="font-weight:700; font-size:1.15rem; color:var(--primary-dark); margin-bottom:0.25rem;">${room.hotelName}</div>
+                    <div style="font-size:0.85rem; color:var(--text-secondary); margin-bottom:1rem;">Room #${room.roomNumber} - ${room.roomType}</div>
+                    
+                    <div class="summary-row">
+                        <span style="font-weight:600;">Check-in:</span>
+                        <span>${new Date(checkin).toLocaleDateString(undefined, {weekday:'short', month:'short', day:'numeric', year:'numeric'})}</span>
+                    </div>
+                    <div class="summary-row">
+                        <span style="font-weight:600;">Check-out:</span>
+                        <span>${new Date(checkout).toLocaleDateString(undefined, {weekday:'short', month:'short', day:'numeric', year:'numeric'})}</span>
+                    </div>
+                    <div class="summary-row">
+                        <span style="font-weight:600;">Guests:</span>
+                        <span>${guests} Guests</span>
+                    </div>
+                    <div class="summary-row">
+                        <span style="font-weight:600;">Duration:</span>
+                        <span>${stayNights} Nights</span>
+                    </div>
+                `;
+
+                calculateTotals();
+
+            } catch (err) {
+                showToast(err.message || 'Failed to load stay details.', 'error');
+            }
+        }
+
+        function calculateTotals() {
+            const baseAmount = roomPrice * stayNights;
+            const discount = baseAmount * (discountPercentage / 100);
+            const finalAmount = baseAmount - discount;
+
+            document.getElementById('base-stay-total').innerText = `$${baseAmount.toFixed(2)}`;
+            
+            if (discount > 0) {
+                document.getElementById('discount-row').style.display = 'flex';
+                document.getElementById('discount-amount').innerText = `-$${discount.toFixed(2)}`;
+            } else {
+                document.getElementById('discount-row').style.display = 'none';
+            }
+
+            document.getElementById('final-total').innerText = `$${finalAmount.toFixed(2)}`;
+        }
+
+        async function applyCoupon() {
+            const codeInput = document.getElementById('coupon-code');
+            const code = codeInput.value.trim().toUpperCase();
+            const statusEl = document.getElementById('coupon-status');
+
+            if (!code) {
+                showToast('Please enter a coupon code.', 'error');
+                return;
+            }
+
+            statusEl.style.display = 'block';
+            statusEl.className = '';
+            statusEl.innerText = 'Validating coupon...';
+
+            try {
+                const offer = await apiFetch(`/offers/validate?code=${code}`);
+                discountPercentage = offer.discountPercentage;
+                
+                statusEl.className = 'badge badge-success';
+                statusEl.innerText = `Coupon Approved! ${discountPercentage}% Off Applied.`;
+                showToast(`Coupon applied! ${discountPercentage}% discount has been deducted.`, 'success');
+                calculateTotals();
+
+            } catch (err) {
+                discountPercentage = 0;
+                calculateTotals();
+                statusEl.className = 'badge badge-danger';
+                statusEl.innerText = err.message || 'Coupon code invalid or expired.';
+                showToast('Failed to apply coupon.', 'error');
+            }
+        }
+
+        async function handleBookingSubmit(event) {
+            event.preventDefault();
+            
+            const cardHolder = document.getElementById('card-name').value.trim();
+            const cardNum = document.getElementById('card-number').value.trim();
+            const cardExp = document.getElementById('card-expiry').value.trim();
+            const cardCvv = document.getElementById('card-cvv').value.trim();
+            const coupon = document.getElementById('coupon-code').value.trim();
+
+            const submitBtn = event.target.querySelector('button[type="submit"]');
+            submitBtn.disabled = true;
+            submitBtn.innerText = 'Processing booking payment...';
+
+            try {
+                const booking = await apiFetch('/bookings', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        RoomId: parseInt(roomId),
+                        CheckInDate: checkin,
+                        CheckOutDate: checkout,
+                        NumberOfGuests: guests,
+                        CouponCode: coupon || null,
+                        CardHolderName: cardHolder,
+                        CardNumber: cardNum,
+                        ExpiryDate: cardExp,
+                        Cvv: cardCvv
+                    })
+                });
+
+                if (booking.bookingStatus === 'Pending') {
+                    // Payment failed simulation
+                    showToast('Payment failed transaction! Card declined.', 'error');
+                    submitBtn.disabled = false;
+                    submitBtn.innerText = 'Confirm & Pay Now';
+                    
+                    // Direct to booking-history to see pending booking or allow retry
+                    setTimeout(() => {
+                        window.location.href = `/booking-history.html`;
+                    }, 2000);
+                } else {
+                    showToast('Booking and payment successful! Redirecting...', 'success');
+                    setTimeout(() => {
+                        window.location.href = `/confirmation.html?id=${booking.id}`;
+                    }, 1500);
+                }
+
+            } catch (err) {
+                showToast(err.message || 'Failed to complete booking check.', 'error');
+                submitBtn.disabled = false;
+                submitBtn.innerText = 'Confirm & Pay Now';
+            }
+        }
+    </script>
+</body>
+</html>

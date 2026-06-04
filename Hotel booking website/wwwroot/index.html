@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BookingSphere | Find Hotels, Rooms, and Deals</title>
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+
+    <!-- Dynamic Header -->
+    <header id="main-header"></header>
+
+    <!-- Main Content -->
+    <main>
+        
+        <!-- Hero Section -->
+        <section class="hero">
+            <h1>Find Your Next Stay</h1>
+            <p>Search deals on hotels, homes, and much more...</p>
+
+            <!-- Search Console -->
+            <form id="search-form" class="search-console" onsubmit="handleSearch(event)">
+                <div class="form-group" style="margin-bottom:0;">
+                    <label for="search-location" style="color: #4a5568; text-align: left;">Where are you going?</label>
+                    <input type="text" id="search-location" class="form-control" placeholder="e.g. New York, Miami, Denver" required>
+                </div>
+                <div class="form-group" style="margin-bottom:0;">
+                    <label for="search-checkin" style="color: #4a5568; text-align: left;">Check-in Date</label>
+                    <input type="date" id="search-checkin" class="form-control" required>
+                </div>
+                <div class="form-group" style="margin-bottom:0;">
+                    <label for="search-checkout" style="color: #4a5568; text-align: left;">Check-out Date</label>
+                    <input type="date" id="search-checkout" class="form-control" required>
+                </div>
+                <div class="form-group" style="margin-bottom:0;">
+                    <label for="search-guests" style="color: #4a5568; text-align: left;">Guests</label>
+                    <select id="search-guests" class="form-control">
+                        <option value="1">1 Guest</option>
+                        <option value="2" selected>2 Guests</option>
+                        <option value="3">3 Guests</option>
+                        <option value="4">4 Guests</option>
+                        <option value="5">5+ Guests</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary" style="height: 48px; width: 100%;">Search</button>
+            </form>
+        </section>
+
+        <!-- Popular Destinations -->
+        <section style="margin-top: 4rem;">
+            <h2 style="font-size: 1.8rem; font-weight: 800; margin-bottom: 0.5rem; text-align: left;">Trending Destinations</h2>
+            <p style="color: var(--text-secondary); margin-bottom: 2rem; text-align: left;">Most popular choices for travelers from around the country</p>
+            
+            <div class="grid-3" id="destinations-grid">
+                <!-- Card 1: New York -->
+                <div class="card" style="padding: 0; overflow: hidden; cursor: pointer;" onclick="searchLocation('New York')">
+                    <div style="height: 200px; background-color: #cbd5e0; position: relative;">
+                        <img src="/images/dest-ny.jpg" alt="New York" style="width:100%; height:100%; object-fit:cover;" onerror="this.src='https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?auto=format&fit=crop&w=600&q=80'">
+                        <div style="position: absolute; bottom: 1rem; left: 1rem; color: #ffffff; text-shadow: 0 2px 4px rgba(0,0,0,0.8); font-weight: 800; font-size: 1.5rem;">New York</div>
+                    </div>
+                </div>
+
+                <!-- Card 2: Miami -->
+                <div class="card" style="padding: 0; overflow: hidden; cursor: pointer;" onclick="searchLocation('Miami')">
+                    <div style="height: 200px; background-color: #cbd5e0; position: relative;">
+                        <img src="/images/dest-miami.jpg" alt="Miami" style="width:100%; height:100%; object-fit:cover;" onerror="this.src='https://images.unsplash.com/photo-1514214246283-d427a95c5d2f?auto=format&fit=crop&w=600&q=80'">
+                        <div style="position: absolute; bottom: 1rem; left: 1rem; color: #ffffff; text-shadow: 0 2px 4px rgba(0,0,0,0.8); font-weight: 800; font-size: 1.5rem;">Miami</div>
+                    </div>
+                </div>
+
+                <!-- Card 3: Denver -->
+                <div class="card" style="padding: 0; overflow: hidden; cursor: pointer;" onclick="searchLocation('Denver')">
+                    <div style="height: 200px; background-color: #cbd5e0; position: relative;">
+                        <img src="/images/dest-denver.jpg" alt="Denver" style="width:100%; height:100%; object-fit:cover;" onerror="this.src='https://images.unsplash.com/photo-1546182990-dffeafbe841d?auto=format&fit=crop&w=600&q=80'">
+                        <div style="position: absolute; bottom: 1rem; left: 1rem; color: #ffffff; text-shadow: 0 2px 4px rgba(0,0,0,0.8); font-weight: 800; font-size: 1.5rem;">Denver</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Promotional Campaigns / Offers -->
+        <section style="margin-top: 4rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 3rem 2rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:2rem;">
+                <div style="flex: 1; min-width: 300px; text-align: left;">
+                    <span class="badge badge-warning" style="margin-bottom: 0.75rem;">Special Promotion</span>
+                    <h2 style="font-size: 2.2rem; font-weight: 800; margin-bottom: 1rem; line-height: 1.2;">Save big with exclusive coupons!</h2>
+                    <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">Use code <strong style="color:var(--primary-light);">WELCOME10</strong> at checkout to get a flat 10% discount on your first booking. Explore seasonal campaigns for even deeper discounts!</p>
+                    <a href="/register.html" class="btn btn-primary">Join Now & Save</a>
+                </div>
+                <div style="flex: 1; min-width: 300px; display: grid; grid-template-columns: 1fr; gap: 1rem;">
+                    <!-- Active Coupon Badges -->
+                    <div style="border: 2px dashed var(--accent); border-radius: var(--radius); padding: 1.25rem; display: flex; justify-content: space-between; align-items: center; background-color: #fffbeb;">
+                        <div>
+                            <h4 style="font-weight: 800; font-size: 1.1rem; color: var(--primary-dark);">WELCOME10</h4>
+                            <p style="font-size: 0.85rem; color: var(--text-secondary);">10% discount on any booking</p>
+                        </div>
+                        <span class="badge badge-success">Active</span>
+                    </div>
+
+                    <div style="border: 2px dashed var(--accent); border-radius: var(--radius); padding: 1.25rem; display: flex; justify-content: space-between; align-items: center; background-color: #fffbeb;">
+                        <div>
+                            <h4 style="font-weight: 800; font-size: 1.1rem; color: var(--primary-dark);">SUMMER15</h4>
+                            <p style="font-size: 0.85rem; color: var(--text-secondary);">15% discount for summer stays</p>
+                        </div>
+                        <span class="badge badge-success">Active</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Dynamic Footer -->
+    <footer id="main-footer"></footer>
+
+    <!-- Scripts -->
+    <script src="/js/app.js"></script>
+    <script>
+        // Set default check-in and check-out dates
+        document.addEventListener('DOMContentLoaded', () => {
+            const checkinInput = document.getElementById('search-checkin');
+            const checkoutInput = document.getElementById('search-checkout');
+
+            const today = new Date();
+            const tomorrow = new Date(today);
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            const nextWeek = new Date(today);
+            nextWeek.setDate(nextWeek.getDate() + 7);
+
+            checkinInput.value = tomorrow.toISOString().split('T')[0];
+            checkinInput.min = today.toISOString().split('T')[0];
+            checkoutInput.value = nextWeek.toISOString().split('T')[0];
+            checkoutInput.min = tomorrow.toISOString().split('T')[0];
+
+            // Adjust min check-out dynamically on check-in change
+            checkinInput.addEventListener('change', () => {
+                const selectedCheckin = new Date(checkinInput.value);
+                const nextDay = new Date(selectedCheckin);
+                nextDay.setDate(nextDay.getDate() + 1);
+                checkoutInput.min = nextDay.toISOString().split('T')[0];
+                if (new Date(checkoutInput.value) <= selectedCheckin) {
+                    checkoutInput.value = nextDay.toISOString().split('T')[0];
+                }
+            });
+        });
+
+        function handleSearch(event) {
+            event.preventDefault();
+            const location = document.getElementById('search-location').value.trim();
+            const checkin = document.getElementById('search-checkin').value;
+            const checkout = document.getElementById('search-checkout').value;
+            const guests = document.getElementById('search-guests').value;
+
+            window.location.href = `/hotels.html?location=${encodeURIComponent(location)}&checkin=${checkin}&checkout=${checkout}&guests=${guests}`;
+        }
+
+        function searchLocation(loc) {
+            const today = new Date();
+            const tomorrow = new Date(today);
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            const nextWeek = new Date(today);
+            nextWeek.setDate(nextWeek.getDate() + 7);
+
+            const checkin = tomorrow.toISOString().split('T')[0];
+            const checkout = nextWeek.toISOString().split('T')[0];
+
+            window.location.href = `/hotels.html?location=${encodeURIComponent(loc)}&checkin=${checkin}&checkout=${checkout}&guests=2`;
+        }
+    </script>
+</body>
+</html>

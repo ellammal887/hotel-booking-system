@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BookingSphere | Booking Confirmed</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <style>
+        .confirmation-box {
+            max-width: 650px;
+            margin: 4rem auto;
+            text-align: center;
+        }
+        .ref-badge {
+            background-color: #ebf8ff;
+            border: 2px dashed var(--primary-light);
+            color: var(--primary-dark);
+            padding: 1rem;
+            font-size: 1.5rem;
+            font-weight: 800;
+            letter-spacing: 1px;
+            border-radius: var(--radius);
+            margin: 1.5rem 0;
+            display: inline-block;
+        }
+        @media print {
+            header, footer, .no-print {
+                display: none !important;
+            }
+            body {
+                background-color: #ffffff;
+            }
+            .card {
+                box-shadow: none;
+                border: none;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header id="main-header" class="no-print"></header>
+
+    <main>
+        <div class="confirmation-box card">
+            
+            <!-- Success Icon -->
+            <div style="width:72px; height:72px; border-radius:50%; background-color:#c6f6d5; display:inline-flex; justify-content:center; align-items:center; color:var(--success); font-size:2.5rem; margin-bottom:1.5rem;">
+                ✓
+            </div>
+
+            <h2 style="font-size: 2rem; font-weight: 800; color: var(--primary-dark); margin-bottom: 0.5rem;">Booking Confirmed!</h2>
+            <p style="color: var(--text-secondary); font-size: 1.05rem;">Thank you for booking with BookingSphere. Your stay is secured.</p>
+
+            <div id="booking-details-receipt">
+                <p style="color:var(--text-secondary); padding: 2rem;">Retrieving receipt details...</p>
+            </div>
+
+            <div style="background-color: #fffbef; border: 1px solid #feebc8; border-radius:var(--radius); padding:1rem; margin:1.5rem 0; font-size:0.85rem; color:#744210; text-align:left;">
+                <strong>✉ Confirmation Email:</strong> A mockup confirmation email containing all details has been successfully logged on the server.
+            </div>
+
+            <!-- Print / Navigation Actions -->
+            <div class="no-print" style="display:flex; gap:1rem; justify-content:center; margin-top:2rem;">
+                <button onclick="window.print()" class="btn btn-secondary">Print Receipt</button>
+                <a href="/booking-history.html" class="btn btn-primary">My Bookings</a>
+            </div>
+
+        </div>
+    </main>
+
+    <footer id="main-footer" class="no-print"></footer>
+
+    <script src="/js/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!isAuthenticated()) {
+                window.location.href = '/login.html';
+                return;
+            }
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const bookingId = urlParams.get('id');
+
+            if (!bookingId) {
+                window.location.href = '/index.html';
+                return;
+            }
+
+            await loadReceipt(bookingId);
+        });
+
+        async function loadReceipt(id) {
+            const container = document.getElementById('booking-details-receipt');
+
+            try {
+                const booking = await apiFetch(`/bookings/${id}`);
+
+                const nights = Math.ceil((new Date(booking.checkOutDate) - new Date(booking.checkInDate)) / (1000 * 60 * 60 * 24));
+                const formattedCheckin = new Date(booking.checkInDate).toLocaleDateString(undefined, {month:'long', day:'numeric', year:'numeric'});
+                const formattedCheckout = new Date(booking.checkOutDate).toLocaleDateString(undefined, {month:'long', day:'numeric', year:'numeric'});
+
+                container.innerHTML = `
+                    <div class="ref-badge">${booking.referenceNumber}</div>
+                    
+                    <div style="border-top:1.5px solid var(--border); border-bottom:1.5px solid var(--border); padding: 1.5rem 0; margin-top:1.5rem; text-align:left;">
+                        <h4 style="font-weight:800; font-size:1.15rem; color:var(--primary-dark); margin-bottom:0.75rem;">Stay Details</h4>
+                        
+                        <div style="display:grid; grid-template-columns:1.5fr 1fr; gap:1.5rem;">
+                            <div>
+                                <p style="font-weight:700; margin-bottom:0.2rem;">Hotel:</p>
+                                <p style="font-size:0.95rem; color:#4a5568; margin-bottom:0.75rem;">${booking.hotelName} (${booking.hotelCity})</p>
+                                
+                                <p style="font-weight:700; margin-bottom:0.2rem;">Room type:</p>
+                                <p style="font-size:0.95rem; color:#4a5568; margin-bottom:0.75rem;">Room #${booking.roomNumber} - ${booking.roomType}</p>
+                            </div>
+                            <div>
+                                <p style="font-weight:700; margin-bottom:0.2rem;">Check-in / Check-out:</p>
+                                <p style="font-size:0.95rem; color:#4a5568; margin-bottom:0.75rem;">${formattedCheckin} to ${formattedCheckout}</p>
+
+                                <p style="font-weight:700; margin-bottom:0.2rem;">Guests & Duration:</p>
+                                <p style="font-size:0.95rem; color:#4a5568; margin-bottom:0.75rem;">${booking.numberOfGuests} Guests / ${nights} Nights</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="padding:1.5rem 0; text-align:left; border-bottom:1.5px solid var(--border);">
+                        <h4 style="font-weight:800; font-size:1.15rem; color:var(--primary-dark); margin-bottom:0.75rem;">Billing & Transaction Details</h4>
+                        
+                        <div style="display:flex; justify-content:space-between; margin-bottom:0.5rem; font-size:0.9rem;">
+                            <span>Payment Status</span>
+                            <span class="badge ${booking.paymentStatus === 'Success' ? 'badge-success' : 'badge-warning'}">${booking.paymentStatus}</span>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; margin-bottom:0.5rem; font-size:0.9rem;">
+                            <span>Transaction Reference</span>
+                            <span style="font-family:monospace; font-weight:600;">${booking.transactionReference || 'N/A'}</span>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; margin-top:0.75rem; font-weight:800; font-size:1.1rem; color:var(--primary-dark);">
+                            <span>Amount Paid</span>
+                            <span>$${booking.totalAmount.toFixed(2)}</span>
+                        </div>
+                    </div>
+                `;
+
+            } catch (err) {
+                showToast(err.message || 'Failed to retrieve receipt information.', 'error');
+                container.innerHTML = '<p style="text-align:center; padding:2rem; color:var(--danger);">Error loading details. Check your connection.</p>';
+            }
+        }
+    </script>
+</body>
+</html>
